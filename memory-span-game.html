@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Color Memory Span Test</title>
+
+<style>
+body{
+ text-align:center;
+ font-family:Arial;
+ background:#f3f5f7;
+}
+
+#display{
+ margin-top:25px;
+}
+
+.colorBox{
+ width:90px;
+ height:90px;
+ margin:8px;
+ display:inline-block;
+ border-radius:15px;
+ cursor:pointer;
+ opacity:0.8;
+}
+
+.active{
+ transform:scale(1.2);
+ opacity:1;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Color Memory Span Test</h1>
+<p>Perhatikan urutan warna lalu susun kembali.</p>
+
+<button onclick="startGame()">Mulai Tes</button>
+
+<h2 id="levelText">Level: 0</h2>
+<div id="display"></div>
+<h3 id="info"></h3>
+
+<script>
+const colors=[
+"red","blue","green","yellow",
+"purple","orange","pink",
+"cyan","lime","brown"
+];
+
+let level=1;
+let sequence=[];
+let playerAnswer=[];
+let phase="show";
+
+function startGame(){
+ level=1;
+ nextLevel();
+}
+
+function nextLevel(){
+
+ if(level>10){
+  document.getElementById("info").innerText=
+  "Tes selesai! Memory span maksimum tercapai 🎉";
+  return;
+ }
+
+ document.getElementById("levelText").innerText="Level: "+level;
+
+ let amount=level+2;
+ sequence=shuffle([...colors]).slice(0,amount);
+ playerAnswer=[];
+
+ showSequence();
+}
+
+function shuffle(arr){
+ return arr.sort(()=>Math.random()-0.5);
+}
+
+function showSequence(){
+ phase="show";
+ document.getElementById("info").innerText=
+ "Perhatikan urutan warna...";
+
+ let display=document.getElementById("display");
+ display.innerHTML="";
+
+ sequence.forEach(color=>{
+  let box=createBox(color);
+  display.appendChild(box);
+ });
+
+ let speed=900-(level*60);
+ if(speed<250) speed=250;
+
+ let i=0;
+ let boxes=document.querySelectorAll(".colorBox");
+
+ let interval=setInterval(()=>{
+  boxes[i].classList.add("active");
+
+  setTimeout(()=>{
+   boxes[i].classList.remove("active");
+  },speed/2);
+
+  i++;
+
+  if(i>=boxes.length){
+   clearInterval(interval);
+   setTimeout(startAnswerPhase,700);
+  }
+ },speed);
+}
+
+function startAnswerPhase(){
+ phase="answer";
+
+ document.getElementById("info").innerText=
+ "Susun kembali urutan warna!";
+
+ let display=document.getElementById("display");
+ display.innerHTML="";
+
+ shuffle([...sequence]).forEach(color=>{
+  let box=createBox(color,true);
+  display.appendChild(box);
+ });
+}
+
+function createBox(color,clickable=false){
+ let div=document.createElement("div");
+ div.className="colorBox";
+ div.style.background=color;
+
+ if(clickable){
+  div.onclick=()=>selectColor(color,div);
+ }
+
+ return div;
+}
+
+function selectColor(color,element){
+ if(phase!=="answer") return;
+
+ playerAnswer.push(color);
+ element.style.opacity="0.3";
+
+ if(playerAnswer.length===sequence.length){
+  checkAnswer();
+ }
+}
+
+function checkAnswer(){
+ let correct=0;
+
+ for(let i=0;i<sequence.length;i++){
+  if(sequence[i]===playerAnswer[i]){
+   correct++;
+  }
+ }
+
+ if(correct===sequence.length){
+  document.getElementById("info").innerText=
+  "Benar! Naik level ✅";
+
+  level++;
+  setTimeout(nextLevel,1500);
+
+ }else{
+  document.getElementById("info").innerText=
+  "Salah. Level terakhir: "+level;
+ }
+}
+</script>
+
+</body>
+</html>
